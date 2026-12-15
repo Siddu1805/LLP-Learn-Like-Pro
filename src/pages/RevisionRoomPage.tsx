@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ALL_REVISION_NOTES, getRevisionNoteByTopicId } from '../data/revisionNotes';
+import { ALL_SUBJECTS } from '../data/syllabus';
+import type { SubjectName } from '../types';
 
 export const RevisionRoomPage: React.FC = () => {
   const {
@@ -23,12 +25,18 @@ export const RevisionRoomPage: React.FC = () => {
   } = useApp();
 
   const [noteSearch, setNoteSearch] = useState('');
+  const [subjectFilter, setSubjectFilter] = useState<SubjectName | 'All'>('All');
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
+  const [page, setPage] = useState(1);
   const [copiedFormulaKey, setCopiedFormulaKey] = useState<string | null>(null);
+  const PAGE_SIZE = 18;
 
   const matchingNotes = useMemo(() => {
     const q = noteSearch.trim().toLowerCase();
     return ALL_REVISION_NOTES.filter((n) => {
+      if (subjectFilter !== 'All' && n.subject !== subjectFilter) {
+        return false;
+      }
       if (bookmarkedOnly && !state.bookmarkedRevisionTopicIds.includes(n.topicId)) {
         return false;
       }
@@ -47,7 +55,14 @@ export const RevisionRoomPage: React.FC = () => {
         n.lastMinuteNotes.some((l) => l.toLowerCase().includes(q))
       );
     });
-  }, [noteSearch, bookmarkedOnly, state.bookmarkedRevisionTopicIds]);
+  }, [noteSearch, subjectFilter, bookmarkedOnly, state.bookmarkedRevisionTopicIds]);
+
+  const totalPages = Math.max(1, Math.ceil(matchingNotes.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedNotes = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return matchingNotes.slice(start, start + PAGE_SIZE);
+  }, [matchingNotes, safePage]);
 
   const activeNote =
     getRevisionNoteByTopicId(revisionTopicId) ?? matchingNotes[0] ?? ALL_REVISION_NOTES[0];
@@ -88,32 +103,54 @@ export const RevisionRoomPage: React.FC = () => {
           <input
             type="search"
             value={noteSearch}
-            onChange={(e) => setNoteSearch(e.target.value)}
+            onChange={(e) => {
+              setNoteSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search across definitions, formulas, shortcuts, and concepts..."
             aria-label="Search within revision notes"
             className="w-full pl-9 pr-3 py-2 bg-[#F5F2E9] border border-[#30332E]/20 text-sm"
           />
         </div>
+        <select
+          aria-label="Filter revision notes by subject"
+          value={subjectFilter}
+          onChange={(e) => {
+            setSubjectFilter(e.target.value as SubjectName | 'All');
+            setPage(1);
+          }}
+          className="px-3 py-2 bg-[#F5F2E9] border border-[#30332E]/20 text-xs"
+        >
+          <option value="All">All Subjects</option>
+          {ALL_SUBJECTS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
         <label className="inline-flex items-center gap-2 text-xs px-3 py-2 bg-[#F5F2E9] border border-[#30332E]/20 cursor-pointer shrink-0">
           <input
             type="checkbox"
             checked={bookmarkedOnly}
-            onChange={(e) => setBookmarkedOnly(e.target.checked)}
+            onChange={(e) => {
+              setBookmarkedOnly(e.target.checked);
+              setPage(1);
+            }}
           />
           <span>Bookmarked ({state.bookmarkedRevisionTopicIds.length})</span>
         </label>
       </div>
 
-      {/* Layout: Topic Index + Reading Sheet */}
+      {/* Layout: Topic Index + Reading Sheet (natural page scroll, no nested scrollbars) */}
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Topic Index (4 cols) */}
-        <aside className="lg:col-span-4 bg-[#EFECE1] border border-[#30332E]/15 max-h-[760px] overflow-y-auto divide-y divide-[#30332E]/10">
-          {matchingNotes.length === 0 ? (
+        <aside className="lg:col-span-4 bg-[#EFECE1] border border-[#30332E]/15 divide-y divide-[#30332E]/10">
+          {pagedNotes.length === 0 ? (
             <div className="p-6 text-center text-xs text-[#30332E]/70">
               No revision notes match your search.
             </div>
           ) : (
-            matchingNotes.map((note) => {
+            pagedNotes.map((note) => {
               const selected = note.topicId === activeNote.topicId;
               const revised = state.revisedTopicIds.includes(note.topicId);
               const bookmarked = state.bookmarkedRevisionTopicIds.includes(note.topicId);
@@ -141,6 +178,29 @@ export const RevisionRoomPage: React.FC = () => {
                 </button>
               );
             })
+          )}
+          {totalPages > 1 && (
+            <div className="p-3 bg-[#E7E1D5]/60 flex items-center justify-between text-xs font-mono-tabular">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 border border-[#30332E]/20 bg-[#F5F2E9] disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <span className="text-[#30332E]/75">
+                {safePage} / {totalPages} ({matchingNotes.length})
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="px-2.5 py-1 border border-[#30332E]/20 bg-[#F5F2E9] disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
           )}
         </aside>
 

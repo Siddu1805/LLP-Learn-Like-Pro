@@ -1,18 +1,34 @@
-import React, { useState } from 'react';
-import { Database, Download, RotateCcw, Save, Upload } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Cloud,
+  Database,
+  Download,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Upload,
+} from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { storageService } from '../services/storage';
 
 export const SettingsPage: React.FC = () => {
   const {
     state,
+    syncStatus,
+    syncError,
+    syncNow,
     updateSettings,
     exportUserDataJson,
     importUserDataJson,
     resetAllProgress,
     showToast,
   } = useApp();
+
+  const { user, isConfigured, signOut, exitGuestMode } = useAuth();
 
   const [learnerName, setLearnerName] = useState(state.settings.learnerName);
   const [planStartDate, setPlanStartDate] = useState(state.settings.planStartDate);
@@ -25,6 +41,17 @@ export const SettingsPage: React.FC = () => {
 
   const [importError, setImportError] = useState<string | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+  useEffect(() => {
+    setLearnerName(state.settings.learnerName);
+    setPlanStartDate(state.settings.planStartDate);
+    setGateTargetDate(state.settings.gateTargetDate);
+    setDefaultDuration(state.settings.defaultExamDurationMinutes);
+    setDefaultQCount(state.settings.defaultExamQuestionCount);
+    setEasyPct(state.settings.difficultyMix.easy);
+    setMedPct(state.settings.difficultyMix.medium);
+    setHardPct(state.settings.difficultyMix.hard);
+  }, [state.settings]);
 
   const providerMeta = storageService.getProviderMeta();
 
@@ -75,11 +102,11 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-8">
       <header className="pb-5 border-b border-[#30332E]/15">
         <div className="font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#BC7356] font-semibold">
-          CONFIGURATION & DATA PORTABILITY
+          ACCOUNT, SCHEDULE & DATA PORTABILITY
         </div>
         <h1 className="text-3xl sm:text-4xl text-[#203C32] mt-1">Settings</h1>
         <p className="text-sm text-[#30332E]/80 mt-1">
-          Configure your provisional GATE 2028 target date, plan start date, examination defaults, and local backup archive.
+          Manage your authenticated account, provisional GATE 2028 target date, plan start date, examination defaults, and JSON backups.
         </p>
       </header>
 
@@ -213,12 +240,75 @@ export const SettingsPage: React.FC = () => {
           </div>
         </form>
 
-        {/* Data Backup & Storage Adapter Info (5 cols) */}
+        {/* Right Column: Account, Cloud Sync & Data Backup (5 cols) */}
         <div className="lg:col-span-5 space-y-5">
+          {/* Account & Sync Card */}
+          <section className="bg-[#FAF8F2] border border-[#30332E]/20 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[#203C32]">
+                <Cloud className="w-4 h-4" />
+                <h2 className="text-xl">Account & Cloud Sync</h2>
+              </div>
+              <span className="font-mono-tabular text-[10px] uppercase px-2 py-0.5 bg-[#EFECE1] border border-[#30332E]/15">
+                {user ? syncStatus.toUpperCase() : 'LOCAL MODE'}
+              </span>
+            </div>
+
+            {user ? (
+              <div className="space-y-3">
+                <div className="p-3 bg-[#EFECE1] border border-[#30332E]/12 text-xs space-y-1">
+                  <div>
+                    <span className="text-[#30332E]/65">Signed in as: </span>
+                    <strong className="text-[#203C32]">{user.email}</strong>
+                  </div>
+                  <div className="font-mono-tabular text-[10px] text-[#30332E]/65">
+                    User ID: {user.id}
+                  </div>
+                </div>
+                {syncError && <p className="text-xs text-[#BC7356]">{syncError}</p>}
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void syncNow()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#203C32] text-[#F5F2E9] text-xs font-semibold uppercase tracking-wider"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Sync Now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#BC7356] text-[#BC7356] text-xs font-semibold uppercase tracking-wider hover:bg-[#BC7356]/10"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Log Out
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-[#30332E]/80 leading-relaxed">
+                  {isConfigured
+                    ? 'You are currently in Offline Local Mode. Sign in or create a Supabase account to persist your study progress securely across browsers and devices.'
+                    : 'Supabase credentials are not configured in .env.local yet. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and run supabase/schema.sql to enable user accounts.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={exitGuestMode}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#203C32] text-[#F5F2E9] text-xs font-semibold uppercase tracking-wider"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  {isConfigured ? 'Sign In / Create Account' : 'View Supabase Setup'}
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* Data Export, Restore & Reset */}
           <section className="bg-[#EFECE1] border border-[#30332E]/15 p-6 space-y-4">
             <h2 className="text-xl text-[#203C32]">Data Export, Restore & Reset</h2>
             <p className="text-xs text-[#30332E]/80 leading-relaxed">
-              Your progress, notes, reflections, custom syllabus edits, verified PYQ imports, and exam attempts are stored locally in your browser. Export a JSON snapshot periodically.
+              Export a portable JSON snapshot of your completed topics, notes, reflections, verified PYQs, and exam attempts at any time.
             </p>
 
             <div className="flex flex-wrap gap-3">
@@ -252,36 +342,37 @@ export const SettingsPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#BC7356] text-[#BC7356] text-xs font-semibold uppercase tracking-wider hover:bg-[#BC7356]/10"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                Reset All Progress
+                Reset {user ? 'Account' : 'Local'} Progress
               </button>
             </div>
           </section>
 
-          <section className="bg-[#FAF8F2] border border-[#30332E]/15 p-6 space-y-2.5">
+          <section className="bg-[#FAF8F2] border border-[#30332E]/15 p-6 space-y-2">
             <div className="flex items-center gap-2 text-[#203C32]">
               <Database className="w-4 h-4" />
-              <h3 className="text-lg">Storage & Cloud Sync Readiness</h3>
+              <h3 className="text-lg">Storage Architecture</h3>
             </div>
             <div className="font-mono-tabular text-xs text-[#30332E]/80 space-y-1">
               <div>Provider: {providerMeta.label}</div>
-              <div>Mode: {providerMeta.syncStatus}</div>
+              <div>Isolation: Scoped by authenticated user ID + RLS</div>
             </div>
-            <p className="text-xs text-[#30332E]/75 leading-relaxed">
-              State persistence is abstracted behind a modular <code className="font-mono-tabular">StorageAdapter</code> interface in <code className="font-mono-tabular">src/services/storage.ts</code>, ready for future Supabase authentication and multi-device synchronization without rewriting UI components.
-            </p>
           </section>
         </div>
       </div>
 
       <ConfirmDialog
         open={confirmResetOpen}
-        title="Reset All LLP Progress?"
-        description="This permanently erases your completed sessions, study streaks, exam attempts, personal topic notes, reflections, and imported PYQs from this browser. Export a JSON backup first if you want to keep a copy."
+        title="Reset All Progress?"
+        description={
+          user
+            ? `This permanently clears your learning progress, reflections, exam attempts, and notes from your ${user.email} Supabase account and local cache.`
+            : 'This permanently erases your completed sessions, study streaks, exam attempts, personal topic notes, reflections, and imported PYQs from this browser.'
+        }
         confirmLabel="Yes, Reset Everything"
         cancelLabel="Keep My Progress"
         destructive
         onConfirm={() => {
-          resetAllProgress();
+          void resetAllProgress();
           setConfirmResetOpen(false);
         }}
         onCancel={() => setConfirmResetOpen(false)}

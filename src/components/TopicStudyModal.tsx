@@ -67,12 +67,13 @@ export const TopicStudyModal: React.FC<TopicStudyModalProps> = ({ session, weekN
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#203C32]/45 p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#203C32]/45"
       role="dialog"
       aria-modal="true"
       aria-label={`Study studio for ${session.topicTitle}`}
     >
-      <div className="w-full max-w-3xl bg-[#F5F2E9] border border-[#203C32]/25 shadow-md my-auto">
+      <div className="min-h-full flex items-start sm:items-center justify-center p-3 sm:p-6">
+        <div className="w-full max-w-3xl bg-[#F5F2E9] border border-[#203C32]/25 shadow-md my-auto">
         {/* Top bar */}
         <div className="flex items-start justify-between gap-4 px-6 py-5 bg-[#203C32] text-[#F5F2E9]">
           <div>
@@ -259,6 +260,7 @@ export const TopicStudyModal: React.FC<TopicStudyModalProps> = ({ session, weekN
               {isCompleted ? 'Marked Complete (Click to Undo)' : 'Mark Session Complete'}
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>

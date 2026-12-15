@@ -504,7 +504,7 @@ export const WeeklyExamPage: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5 max-h-[460px] overflow-y-auto">
+              <div className="space-y-2.5">
                 {state.examAttempts.map((att) => (
                   <button
                     key={att.id}
@@ -549,8 +549,8 @@ export const WeeklyExamPage: React.FC = () => {
 
     return (
       <div className="space-y-5">
-        {/* Sticky Top Exam Console */}
-        <div className="sticky top-0 z-20 bg-[#203C32] text-[#F5F2E9] px-5 py-3.5 border border-[#203C32] flex flex-wrap items-center justify-between gap-4">
+        {/* Sticky Top Exam Console (offset below mobile header on small screens) */}
+        <div className="sticky top-[53px] lg:top-0 z-20 bg-[#203C32] text-[#F5F2E9] px-5 py-3.5 border border-[#203C32] flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#A5B49A]">
               {config.mode === 'weekly_exam'

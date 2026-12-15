@@ -1,32 +1,31 @@
-# React + TypeScript + Vite
+# LLP — Learn Like Pro
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**Small Steps. Strong Concepts.**
 
-Currently, two official plugins are available:
+A personal multi-track learning studio built with React, TypeScript, Vite, Tailwind CSS, Recharts, and Supabase Authentication + Postgres Row Level Security (RLS).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Learning Tracks
 
-## React Compiler
+1. **Exam Preparation — GATE 2028 (CSE)** (`#/track/gate-2028`)
+   - Home Dashboard, 52-Week Learning Plan, Topic Library, Verified PYQ & Original Practice Bank, 8-Part Quick Revision Room, Timed Sunday Examination Engine, Analytics, and Settings.
+2. **Placement Preparation — Python + DSA** (`#/track/python-dsa`)
+   - Placement Dashboard, 5-Month / 20-Week Beginner-to-Interview Roadmap, Python Fundamentals, DSA Topic Library, DSA Coding Practice Reference Library (problem breakdowns, brute-force vs optimized approaches, dry runs, complexity analysis & commented Python solutions), 10-Company Practice Bank, Revision Room, Placement Progress, and Settings.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Both tracks maintain **completely independent progress trackers** connected to the same authenticated user account.
 
-## Expanding the Oxlint configuration
+## Local Development
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Supabase Setup & Multi-Track Migration
+
+1. For a **brand-new** Supabase project, run [supabase/schema.sql](supabase/schema.sql) in the SQL Editor.
+2. For an **existing** GATE 2028 Supabase project, run the safe additive migration [supabase/migrations/20261215_add_learning_tracks.sql](supabase/migrations/20261215_add_learning_tracks.sql) in the SQL Editor. It adds `user_track_states` (and track tables) with strict RLS without altering or deleting any existing GATE 2028 records.
+3. Configure `.env.local` (copied from `.env.example`):
+   ```env
+   VITE_SUPABASE_URL=https://your-project-id.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
+   ```
